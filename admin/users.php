@@ -22,13 +22,32 @@
 
                         include "config.php";
 
-                        $sqlUsers = "SELECT * FROM user";
+                        $limit = 1;
+
+                        if (isset($_GET['page'])) {
+                            $page = (int) $_GET['page'];
+                        } else {
+                            $page = 1;
+                        }
+
+                        if ($page < 1) {
+                            $page = 1;
+                        }
+
+                        $offset = ($page - 1) * $limit;
+
+                        // Fetch users
+                        $sqlUsers = "SELECT * FROM user ORDER BY id DESC LIMIT {$offset}, {$limit}";
+
                         $resUsers = mysqli_query($conn, $sqlUsers);
 
                         if (mysqli_num_rows($resUsers) > 0) {
-                            $i = 1;
+
+                            $i = $offset + 1;
+
                             while ($rowUser = mysqli_fetch_assoc($resUsers)) {
                         ?>
+
                                 <tr>
                                     <td class='id'><?php echo $i++ ?></td>
                                     <td><?php echo $rowUser['first_name'] . " " . $rowUser['last_name']; ?></td>
@@ -52,11 +71,45 @@
                         ?>
                     </tbody>
                 </table>
-                <ul class='pagination admin-pagination'>
-                    <li class="active"><a>1</a></li>
-                    <li><a>2</a></li>
-                    <li><a>3</a></li>
-                </ul>
+
+                <?php
+                // Count total records
+                $sqlCount = "SELECT COUNT(*) AS total FROM user";
+                $resCount = mysqli_query($conn, $sqlCount);
+
+                $rowCount = mysqli_fetch_assoc($resCount);
+
+                $total_record = $rowCount['total'];
+
+                // Calculate total pages
+                $total_pages = ceil($total_record / $limit);
+
+                echo "<ul class='pagination admin-pagination'>";
+
+                // Previous button
+                if ($page > 1) {
+                    $prev = $page - 1;
+
+                    echo "<li><a href='users.php?page={$prev}'>Previous</a></li>";
+                }
+
+                // Page numbers
+                for ($i = 1; $i <= $total_pages; $i++) {
+
+                    $active = ($i == $page) ? "active" : "";
+
+                    echo "<li class='{$active}'><a href='users.php?page={$i}'>{$i}</a></li>";
+                }
+
+                // Next button
+                if ($page < $total_pages) {
+                    $next = $page + 1;
+
+                    echo "<li><a href='users.php?page={$next}'>Next</a></li>";
+                }
+
+                echo "</ul>";
+                ?>
             </div>
         </div>
     </div>
